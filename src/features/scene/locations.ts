@@ -58,7 +58,8 @@ export const LOCATIONS: Record<string, Sub[]> = {
   ],
   space: [
     { id: "space", words: ["달 표면"] },
-    { id: "space-ship", words: ["spaceship", "inside the ship", "cockpit", "control panel", "corridor", "hallway", "space station", "우주선"] },
+    // 배경 문장에 spaceship 이 나온다고 안이 아니다: 「A soft blue light from a small spaceship glows in the distance」는 밖 (2026-12-11)
+    { id: "space-ship", words: [] },   // 안인지는 locationFor 가 문장 꼴로 본다 (낱말 spaceship · 우주선만으로는 안이 아니다)
     { id: "space-planet", words: ["planet", "alien", "행성", "외계"] },
   ],
   cave: [
@@ -91,6 +92,17 @@ export function locationFor(place: string, page: BookPage, prev?: string): strin
   // 바닷속(물속)은 그대로
   if (place === "sea" && /lighthouse|등대/.test(bg) && !/underwater|under the sea|바닷속|물속/.test(bg)) {
     return /inside (?:the |a )?lighthouse|lighthouse room|spiral stair|등대 (?:안|속|계단)/.test(bg) ? "sea-lighthouse" : "sea-pier";
+  }
+  // 우주: 글에 「우주선」이 나온다고 우주선 안이 아니다 (2026-12-11: 「“내 우주선은 어디 있지?”」 쪽부터 끝까지 우주선 안 장면이 됐다).
+  // 안에 있다 · 탔다는 말일 때만 안, 안에 있다가 내리거나 밖에 떠 있는 우주선을 보는 말이면 밖
+  if (place === "space") {
+    const t = page.text ?? "", en = (page.scene?.background || "").toLowerCase();
+    const SHIP = "우주선|로켓|경찰선|구조선|안내선|정거장";
+    // 배경 문장: 「Inside the warm bright spaceship」 · 「the big round spaceship window」 · cockpit 은 안, 「a small spaceship glows in the distance」는 밖
+    const inEn = /inside (?:the |a |an )?(?:[a-z-]+ ){0,3}(?:spaceship|ship|rocket|station|shuttle|cabin)|(?:spaceship|ship|rocket|shuttle)(?:'s)? (?:window|cabin|seat|interior)|cockpit|control panel|corridor|hallway|space station|window ?sill|through (?:the|a) (?:[a-z]+ ){0,2}window/.test(en);
+    const inKo = new RegExp(`(?:${SHIP}) (?:안|속)|(?:${SHIP})(?:에|을|를|으로) (?:[가-힣]+ ){0,2}(?:탔|타고|태워|태우|올라탔|올라타|들어갔|들어가|들어섰|돌아왔)|창밖|창문 밖|창가|창문 앞|창문에|조종석|조종실`).test(t);
+    if (inEn || inKo) return "space-ship";
+    if (prev === "space-ship" && new RegExp(`(?:${SHIP})(?:이|가) (?:[가-힣]+ ){0,2}(?:떠 있|서 있)|내려섰|내렸어요|밖으로 나|다시 [가-힣 ]{0,8}나갔`).test(t)) return "space";
   }
   let best: string | undefined, at = Infinity;
   for (const s of subs) for (const w of s.words) {
