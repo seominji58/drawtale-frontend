@@ -85,7 +85,11 @@ cases.forEach((c: any, ci: number) => {
     // 꿈 쪽(현실 물건을 잠시 뺌 · 꿈 물건은 잇지 않음)과 작은 물건 2개 제한으로 뺀 것은 사라짐이 아니다 (plan DREAM_TEXT · SMALL_KEEP)
     const DREAM = /꿈\s?속|꿈에서|꿈나라|꿈을 꾸|꿈을 꿨/;
     const SMALL = new Set(["flowers", "pebble", "shells", "mushroom", "puddle", "footprints", "cushion", "flowerpot"]);
-    if (nx && nx.location === pl.location && !DREAM.test(bp[i].text) && !DREAM.test(bp[i + 1].text)) {
+    // 글이 「안 보였어요 · 보이지 않았어요 · 없어졌어요 · 사라졌어요」라고 한 쪽부터 빠지는 것은 사라짐이 아니다 (plan lostNames, 2026-12-11).
+    // 그 말이 나온 쪽과, 그 뒤 다시 나오기 전의 쪽들
+    const SAID_GONE = /안 보였|안 보여|안 보이|보이지 않|없어졌|없었어요|사라졌|사라지고|사라져|잃어버렸|놓쳤/;
+    const saidGone = bp.slice(0, i + 2).some((q, k) => k >= 1 && SAID_GONE.test(q.text.replace(/“[^”]*”/g, " ")));
+    if (nx && nx.location === pl.location && !DREAM.test(bp[i].text) && !DREAM.test(bp[i + 1].text) && !(saidGone && SAID_GONE.test(bp[i + 1].text.replace(/“[^”]*”/g, " ")))) {
       const there = new Set((nx.things ?? []).map((t) => nameOf(t.src)));
       for (const n of here) if (FIXED.has(n) && !SMALL.has(n) && !there.has(n) && !bgOf(loc).includes(n)) {
         const back = plans.slice(i + 2).some((q) => q.location === pl.location && (q.things ?? []).some((t) => nameOf(t.src) === n));

@@ -94,7 +94,8 @@ const THINGS: [RegExp, string, number, Spot][] = [
   // 「책도 · 책들 · 책은」도 (11/4 「책을 떨어트렸어요」에 책이 안 나왔다). 「산책을」 · 「책상」 · 「책장」 빼고
   [/그림책|동화책|공책|(?<!산)책(?=을|이|도|들|은|는|과|만|한 권| 한)|책장을 넘/, "props/books.webp", 0.1, "ground"],
   [/갈매기/, "props/seagull.webp", 0.07, "air"],   // 11/4 나는 모습(가로로 긴 그림)이라 키를 낮춤
-  [/우주선/, "props/spaceship.webp", 0.6, "ground"],
+  // 「우주선 선장님이 왔어요」는 사람이다 (2026-12-11: 우주선이 안 보이는 쪽에 우주선이 섰다)
+  [/우주선(?!\s?(?:선장|조종사|대원|기장|아저씨|아줌마|누나|형|언니|오빠|친구|박사))/, "props/spaceship.webp", 0.6, "ground"],
   [/양동이|삽으로|삽을|모래 삽/, "props/sandtoys.webp", 0.12, "ground"],
   [/우유|코코아|보리차|컵/, "props/milk.webp", 0.08, "ground"],
   [/도토리/, "props/acorns.webp", 0.06, "ground"],
@@ -894,7 +895,7 @@ export function thingsFor(text: string, mine: { name: string; png: string; heigh
       const after = said.slice(m.index + m[0].length, m.index + m[0].length + 8);
       // 「로켓이 없었어요 · 담요도 없이 · 집에 두고 와서」 — 없다고 한 물건 (20건)
       // 없다는 말은 그 물건 바로 뒤에서만: 「빈 그네가 아무도 없이 흔들렸어요」의 그네는 있다 (11/12 글이 말하는 물건 점검)
-      if (/^[가-힣]{0,2}\s?(?:도|이|가|은|는|을|를)?\s?(?:하나도 |아무것도 |어디에도 |어디서도 |더는 |이제 |아직 )?(?:없|안 보|보이지 않)/.test(said.slice(m.index + m[0].length))
+      if (/^[가-힣]{0,2}\s?(?:도|이|가|은|는|을|를)?\s?(?:(?:하나도|아무것도|어디에도|어디서도|더는|이제|아직|다|모두) ){0,2}(?:없|안 보|보이지 않)/.test(said.slice(m.index + m[0].length))
         || /두고 (?:와|왔|나)|놓고 (?:와|왔)|안 가져|못 가져|가져오지 않/.test(sen)) continue;
       // 「주머니 속 조개를 만지니」 — 주머니 · 가방 속 물건은 보이지 않는다 (11/11 렌더 검사: 앞 쪽 조개가 화면 반대편에 다시 섰다)
       if (/(?:주머니|가방|배낭|호주머니) ?(?:속|안)(?:의|에|에서|에 든)? ?$/.test(said.slice(Math.max(0, m.index - 10), m.index))) continue;
@@ -1307,10 +1308,12 @@ function calledIn(text: string, heroName?: string | null): string[] {
 }
 /** 배경 그림 물건 → 글에서 부르는 말 (안 보인다 · 다시 보였다를 찾을 때) */
 const BG_WORD: [string, string][] = [["rocket", "로켓|우주선"], ["boat", "배|보트"], ["tent", "텐트"], ["lighthouse", "등대"], ["bus", "버스"],
-  ["house", "집"], ["houses", "집"], ["swing", "그네"], ["slide", "미끄럼틀"], ["bench", "벤치"], ["fountain", "분수"], ["sign", "표지판"], ["castle", "모래성"], ["stall", "가판대"], ["rover", "탐사차"]];
+  ["house", "집"], ["houses", "집"], ["swing", "그네"], ["slide", "미끄럼틀"], ["bench", "벤치"], ["fountain", "분수"], ["sign", "표지판"], ["castle", "모래성"], ["stall", "가판대"], ["rover", "탐사차"],
+  // 길을 잃은 쪽의 표지 삼던 것 (2026-12-11 없다 전수 검사: 「갈매기 바위가 안 보였어요 · 큰 나무가 보이지 않았어요 · 작은 소행성은 보이지 않았어요」)
+  ["rock", "바위"], ["rocks", "바위"], ["tree", "나무"], ["pine", "나무"], ["planet", "행성|소행성"]];
 const BG_GONE = (w: string) => new RegExp(`(?:${w})(?:이|가|도|은|는)? (?:[가-힣]+ )?(?:보이지 않|안 보|없었|없어|사라졌|사라지)`);
 // 「보이지 않았어요」의 「보이」는 다시 보인 것이 아니다 (앞의 BG_GONE 을 먼저 본다)
-const BG_BACK = (w: string) => new RegExp(`(?:${w})(?:이|가|도|을|를)? (?:[가-힣]+ ){0,2}(?:보였(?!지)|보여(?!도)|나타났|나타나|찾았|찾아|도착)|(?:${w})(?:에|으로|로) (?:[가-힣]+ )?(?:돌아|도착|들어)`);
+const BG_BACK = (w: string) => new RegExp(`(?:${w})(?:이|가|도|을|를)? (?:[가-힣]+ ){0,2}(?:보였(?!지)|보여(?!도)|나타났|나타나|찾았|찾아|도착)|(?:${w})(?:에|으로|로) (?:[가-힣]+ )?(?:돌아|도착|들어|올라|탔)|(?:${w}) (?:문|계단|창문)(?:이|을|으로)`);
 /** 쪽 동작마다 주인공 문장에 있으면 그 동작을 하는 말 */
 const ACTION_SAY: Record<string, RegExp> = {
   jump: /뛰|폴짝|깡충|점프|껑충|펄쩍|들썩|만세|팔짝/, run: /달려|달렸|달리|뛰어|뛰었|뛰며|후다닥|타다닥|헐레벌떡|쌩/,
@@ -1377,6 +1380,21 @@ const SMALL_KEEP_MAX = 2;
 
 /** 그 물건이 치워지거나 없어지는 말: 그 쪽까지만 있고 다음 쪽부터는 잇지 않는다 */
 const GONE_AFTER = /^.{0,14}?(?:무너|부서|사라졌|사라지|치웠|치우|떠내려|날아가|날아갔|가져갔|가져가|주워|주웠|집어|들고 갔|넣었|넣어|쓸려|녹아|터졌|떠났|떠나)/;
+/** 글이 없다고 한 물건의 그림 이름들: 「우주선이 안 보였어요 · 바위는 보이지 않았어요 · 모자를 잃어버렸어요」.
+ *  없다는 말은 그 낱말 바로 뒤(꾸미는 말 둘까지)에서만 본다: 「뒤를 보니 우주선이 안 보였어요」의 「뒤」가 아니다.
+ *  떨어뜨린 것은 땅에 그대로 있고, 사라지는 것은 그 쪽에서 사라지는 연출을 한 뒤 GONE_AFTER 가 끊는다 */
+const LOST_ADV = "어디에도|어디서도|어디에서도|하나도|더는|더 이상|이제|아직|다|모두|전부|그만|벌써|이미|감쪽같이|멀리|저 멀리|금세|금방";
+const LOST_SEN = new RegExp(`(?<![가-힣])([가-힣]{1,6}?)(?:들)?(?:이|가|은|는|도|마저|조차)\\s(?:(?:${LOST_ADV})\\s){0,2}(?:안 보|보이지 않|없었|없어졌|없어요|없네|사라졌|사라지고|사라져)`
+  + `|(?<![가-힣])([가-힣]{1,6}?)(?:들)?(?:을|를)\\s(?:(?:${LOST_ADV})\\s){0,2}(?:잃어버렸|잃어버리|놓쳤|놓치고|두고 왔)`, "g");
+function lostNames(plain: string, indoor: boolean, loc: string): Set<string> {
+  const out = new Set<string>();
+  for (const m of plain.matchAll(LOST_SEN)) {
+    const w = m[1] ?? m[2];
+    // 「돌들도 · 꽃들이」처럼 여럿으로 부른 말도 (그림은 낱말 꼴마다 다를 수 있다)
+    for (const word of [w, `${w}들`]) for (const t of thingsFor(`${word}가 있었어요.`, [], indoor, new Set(), loc)) out.add(nameOfSrc(t.src));
+  }
+  return out;
+}
 /** 앉는 · 올라가는 · 기대는 자리 (그 문장에서 자리 낱말이 동사보다 앞) → 장면 그림 이름 */
 const SEAT_WORDS: [RegExp, string][] = [[/그루터기/, "stump"], [/벤치/, "chair"], [/의자/, "chair"], [/바위/, "rocks"], [/통나무/, "log"],
   [/소파/, "sofa"], [/구름 침대|침대 같은|침대처럼/, ""], [/침대/, "bed"], [/등대[^.]{0,6}계단/, "lighthouse"], [/그네/, "swing"], [/시소/, "seesaw"], [/계단/, "stairs"], [/방석/, "cushion"], [/돌(?:멩이)?(?=에|위)/, "rocks"]];
@@ -1773,6 +1791,12 @@ function planPagesWith(pages: BookPage[], picks: Picks, sheet: Record<string, st
     // 배경이 바뀌면 이어 오던 물건은 여기서 끝 (숨기 쪽도 그대로 둔다: 숨은 곳 앞에서 사라지면 어색하다)
     const dream = DREAM_TEXT.test(p.text);
     if (!dream && loc !== keptLoc) { kept = []; keptLoc = loc; lastKeys = new Map(); }
+    // 글이 「안 보였어요 · 없어졌어요 · 사라졌어요」라고 한 물건은 이어 가지 않는다 (2026-12-11 사용자: 「뒤를 보니 우주선이 안 보였어요」인데
+    // 1쪽의 우주선이 7쪽까지 서 있었다). 배경 그림 물건은 아래 lostBg 가 감춘다. 그 낱말이 다시 나오는 쪽(「우주선 문이 열렸어요」)에서 새로 놓인다
+    if (kept.length) {
+      const lost = lostNames(p.text.replace(/“[^”]*”/g, " "), isIndoor(loc), loc);
+      if (lost.size) kept = kept.filter((k) => !lost.has(nameOfSrc(k.src)));
+    }
     // 주기: 「할머니가 사과를 쥐여 주었어요」면 할머니 손 → 받는 사람 손. 받는 사람을 모르면(주인공이 줬는데 「…에게」가 없음) 그 쪽 첫 인물
     for (const [k, t] of fresh.entries()) {
       if (t.at === undefined || t.name !== undefined) continue;
