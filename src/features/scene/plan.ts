@@ -181,6 +181,11 @@ const THINGS: [RegExp, string, number, Spot][] = [
   [/구름다리/, "props/monkeybars.webp", 0.45, "ground"],
   [/(?<!모래 )터널(?!을 (?:뚫|파))/, "props/tunnel.webp", 0.2, "ground"],
   [/안내소/, "props/booth.webp", 0.55, "ground"],
+  // 11차 그림 (2026-12-11, tools/art/gen_scene_props11.py): 글이 말하는데 그림이 없던 셋. 우주 안내소는 우주 · 행성에서만(나무 안내소 대신),
+  // 정류장은 마을 바깥에서만(버스 정류장 장소에는 배경에 있다), 돌기둥은 동굴에서만 (ONLY_AT)
+  [/안내소/, "props/spacebooth.webp", 0.55, "ground"],
+  [/정류장/, "props/shelter.webp", 0.52, "ground"],
+  [/돌기둥/, "props/stalactite.webp", 0.5, "ground"],
   [/정문|교문|철문/, "props/parkgate.webp", 0.5, "ground"],
   // 11/12 소품 크기 점검: 가로등 · 정문 · 안내소 · 정글짐 · 구름다리 · 미끄럼틀이 아이 키(0.52)와 비슷하거나 작아 장난감처럼 보였다 → 조금 키움
   //   (가로등 0.46 → 0.6 · 정문 0.45 → 0.5 · 안내소 0.5 → 0.55 · 정글짐 0.42 → 0.48 · 구름다리 0.4 → 0.45 · 미끄럼틀 0.42 → 0.48),
@@ -856,6 +861,9 @@ const ONLY_AT: Record<string, (loc: string, indoor: boolean) => boolean> = {
   "props/railing.webp": (l) => !l.startsWith("space") && l !== "sea-underwater",
   // 방 책상은 방 안에만, 교실은 배경에 책상들이 있다
   "props/desk.webp": (l, indoor) => indoor && l !== "school-classroom",
+  "props/spacebooth.webp": (l, indoor) => !indoor && l.startsWith("space"),
+  "props/shelter.webp": (l, indoor) => !indoor && l.startsWith("town") && l !== "town-busstop",
+  "props/stalactite.webp": (l) => l.startsWith("cave"),
   "home-living/sofa.webp": (_l, indoor) => indoor,
   "school-hallway/lockers.webp": (l) => l.startsWith("school-") && l !== "school-hallway",
   "school-music/piano.webp": (_l, indoor) => indoor,
@@ -1282,7 +1290,7 @@ const SLOT_X: Record<string, number> = { "right-middle": 0.78, "right-bottom": 0
 /** 붙박이 물건: 한 번 나오면 배경이 같은 동안 그 자리에 그대로 둔다 (11/10 사용자 「새 둥지가 3쪽부터 사라져, 장소가 바뀔 때 사라지게」).
  *  저장 카드 이야기 1,024편 중 663편에서 같은 배경인데 글에 낱말이 빠진 쪽에서 사라졌다. 들고 다니는 것(공 · 손전등 · 책 · 담요 …)은 뺀다 */
 const KEEP_THINGS = new Set(["nest", "tent", "arrow", "bench", "chair", "table", "flag", "mailbox", "gate", "fence", "bridge", "stairs",
-  "monkeybars", "tunnel", "booth", "parkgate", "slide", "lamp", "flowerbed", "fountain", "pavilion", "bed", "junglegym", "pond", "desk", "railing",
+  "monkeybars", "tunnel", "booth", "parkgate", "slide", "lamp", "flowerbed", "fountain", "pavilion", "bed", "junglegym", "pond", "desk", "railing", "spacebooth", "shelter", "stalactite",
   "seesaw", "boat", "sandcastle", "flowerpot", "flowers", "mushroom", "puddle", "rocks", "pebble", "dune", "rocket", "spaceship", "rug",
   "clock", "log", "cushion", "footprints", "stump", "shells", "swing"]);
 /** 집이라고 분명히 말하는 쪽 (11/11 사용자 「추천대로」): 어느 장소 이야기든 집 장면으로 옮긴다. 동굴 이야기 끝 「엄마가 집에 도착해
@@ -1311,7 +1319,7 @@ function calledIn(text: string, heroName?: string | null): string[] {
 const BG_WORD: [string, string][] = [["rocket", "로켓|우주선"], ["boat", "배|보트"], ["tent", "텐트"], ["lighthouse", "등대"], ["bus", "버스"],
   ["house", "집"], ["houses", "집"], ["swing", "그네"], ["slide", "미끄럼틀"], ["bench", "벤치"], ["fountain", "분수"], ["sign", "표지판"], ["castle", "모래성"], ["stall", "가판대"], ["rover", "탐사차"],
   // 길을 잃은 쪽의 표지 삼던 것 (2026-12-11 없다 전수 검사: 「갈매기 바위가 안 보였어요 · 큰 나무가 보이지 않았어요 · 작은 소행성은 보이지 않았어요」)
-  ["rock", "바위"], ["rocks", "바위"], ["tree", "나무"], ["pine", "나무"], ["planet", "행성|소행성"]];
+  ["rock", "바위"], ["rocks", "바위"], ["tree", "나무"], ["pine", "나무"], ["planet", "행성|소행성"], ["stalactite", "돌기둥"]];
 const BG_GONE = (w: string) => new RegExp(`(?:${w})(?:이|가|도|은|는)? (?:[가-힣]+ )?(?:보이지 않|안 보|없었|없어|사라졌|사라지)`);
 // 「보이지 않았어요」의 「보이」는 다시 보인 것이 아니다 (앞의 BG_GONE 을 먼저 본다)
 const BG_BACK = (w: string) => new RegExp(`(?:${w})(?:이|가|도|을|를)? (?:[가-힣]+ ){0,2}(?:보였(?!지)|보여(?!도)|나타났|나타나|찾았|찾아|도착)|(?:${w})(?:에|으로|로) (?:[가-힣]+ )?(?:돌아|도착|들어|올라|탔)|(?:${w}) (?:문|계단|창문)(?:이|을|으로)`);

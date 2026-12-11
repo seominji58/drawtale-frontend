@@ -24,7 +24,7 @@ const bgOf = (loc: string): string[] => {
 // 붙박이: 놓인 곳에 그대로 있는 물건 (들고 다니는 공 · 손전등 · 책 · 편지 같은 것은 뺀다)
 const FIXED = new Set(["nest", "tent", "sign", "arrow", "bench", "chair", "table", "flag", "mailbox", "gate", "fence", "bridge", "stairs",
   "seesaw", "boat", "sandcastle", "flowerpot", "flowers", "mushroom", "puddle", "rocks", "pebble", "dune", "rocket", "spaceship", "rug",
-  "clock", "log", "cushion", "footprints", "stump", "shells", "monkeybars", "tunnel", "booth", "parkgate", "slide", "lamp", "flowerbed", "fountain", "pavilion", "bed", "junglegym", "pond", "desk", "railing"]);   // plan.ts KEEP_THINGS 와 같게 (담요는 들고 다닌다)
+  "clock", "log", "cushion", "footprints", "stump", "shells", "monkeybars", "tunnel", "booth", "parkgate", "slide", "lamp", "flowerbed", "fountain", "pavilion", "bed", "junglegym", "pond", "desk", "railing", "spacebooth", "shelter", "stalactite"]);   // plan.ts KEEP_THINGS 와 같게 (담요는 들고 다닌다)
 // 배경 계획(영어)에 그 물건이 아직 있다고 적혀 있나
 const EN: Record<string, RegExp> = { nest: /nest/i, tent: /tent/i, sign: /sign/i, arrow: /arrow|sign/i, bench: /bench/i, chair: /chair/i,
   table: /table/i, flag: /flag/i, mailbox: /mailbox|post ?box/i, gate: /gate/i, fence: /fence/i, bridge: /bridge/i, stairs: /stair|step/i,
@@ -43,7 +43,7 @@ const SIT = /(앉|올라앉|올라가|누워|누웠|기대)/;
 // 낱말 → 그 그림 이름들 (비었으면 그릴 그림이 없다). 대사 · 없다는 말 · 창밖 · 지난 일(아까) · 꿈 문장은 뺀다
 const SAID: [RegExp, string[]][] = [
   [/미끄럼틀/, ["slide"]], [/그네/, ["swing"]], [/시소/, ["seesaw"]], [/정글짐/, ["junglegym"]], [/구름다리/, ["monkeybars", "bars"]],
-  [/(?<!모래 )터널/, ["tunnel"]], [/안내소/, ["booth"]], [/정문|교문/, ["parkgate", "gate"]], [/대문/, ["gate", "house"]],
+  [/(?<!모래 )터널/, ["tunnel"]], [/안내소/, ["booth", "spacebooth"]], [/정문|교문/, ["parkgate", "gate"]], [/대문/, ["gate", "house"]],
   [/벤치/, ["bench"]], [/표지판/, ["sign", "arrow", "sign-green"]], [/파라솔/, ["parasol"]], [/모래성/, ["castle", "sandcastle"]],
   [/등대/, ["lighthouse", "stairs"]], [/등대[^.!?]{0,10}계단/, ["lighthouse", "stairs"]], [/버스(?!\s?정류장)/, ["bus"]], [/정류장/, ["shelter", "bus"]], [/가로등/, ["lamp"]], [/분수/, ["fountain"]],
   [/소파/, ["sofa"]], [/침대/, ["bed"]], [/책상/, ["desks", "table", "desk"]], [/책꽂이|책장(?!(?:이|을)?\s?(?:[가-힣]+\s)?(?:넘|사락|팔락))/, ["shelf"]], [/피아노/, ["piano"]], [/칠판/, ["board"]],
