@@ -923,7 +923,8 @@ export function thingsFor(text: string, mine: { name: string; png: string; heigh
     if (skip.has(src)) continue;
     if (loc && ONLY_AT[src] && !ONLY_AT[src](loc, indoor)) continue;
     // 내 소품이 같은 낱말이면 장면 그림은 빼고 내가 그린 것만
-    if (hits.some((x) => m[0].includes(x.key) || x.key.includes(m[0].replace(/[^가-힣]/g, "").slice(0, 3)))) continue;
+    // 「책상에 한 친구가 책을 펼쳐 놓고」: 책상은 책과 다른 물건이다 (2026-12-11, 낱말이 겹쳐 책상이 빠지고 책만 허공 윗면에 놓였다)
+    if (src !== "props/desk.webp" && hits.some((x) => m[0].includes(x.key) || x.key.includes(m[0].replace(/[^가-힣]/g, "").slice(0, 3)))) continue;
     // 낱말 단위 정규식(W1)은 앞 글자와 뒤 조사까지 잡는다 — 자리 판단(thingPose)은 낱말 바로 뒤의 조사를 보므로 낱말만으로 줄인다.
     // 전에는 「공을 손에 꼭 쥐었어요」의 공 · 나비 · 지구 · 지도가 자리를 못 받았다 (11/6)
     // (낱말 단위 정규식만 — 「웅덩이」 · 「물고기」처럼 끝 글자가 조사 같은 낱말을 자르지 않게)
