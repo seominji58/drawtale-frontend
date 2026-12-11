@@ -45,8 +45,22 @@ export default function S06Joints() {
   // 관절 이름 · 뼈 · 화면 이름 · 안내는 캐릭터 형태의 정의로 (2족형 · 4족형 — pt_docs 19, 계약 2-13)
   const form = useForm(character?.form);
   if (!imageUrl || !character || !keypoints) return <Navigate to="/upload" replace />;
-  const ORDER = orderOf(form).filter((n) => keypoints[n]);
-  const BONES = bonesOf(form).filter(([a, b]) => keypoints[a] && keypoints[b]);
+  const ALL = orderOf(form).filter((n) => keypoints[n]);
+  // 여러 다리형은 찾은 다리만큼만 보인다 (2026-12-11 사용자). 서버는 늘 다리 8개분 관절을 주고 안 쓰는 다리는 세 점을 몸통에 겹쳐 둔다.
+  // 그 점들을 목록 · 그림에서 숨기고, 놓친 다리는 「다리 더하기」로 하나씩 꺼낸다. 저장할 때는 숨긴 점도 그대로(몸통 자리) 보낸다
+  const legOf = (n: string) => /^leg(\d+)_(root|mid|tip)$/.exec(n)?.[1];
+  const idleLegs = new Set<string>();
+  if (form.id === "radial" && keypoints.body) {
+    const b = keypoints.body;
+    const onBody = (n: string) => Math.hypot(keypoints[n].x - b.x, keypoints[n].y - b.y) < 0.005;
+    for (let i = 1; i <= 8; i++) {
+      const parts = ["root", "mid", "tip"].map((q) => `leg${i}_${q}`);
+      if (parts.every((n) => keypoints[n] && onBody(n))) idleLegs.add(String(i));
+    }
+  }
+  const hidden = (n: string) => idleLegs.has(legOf(n) ?? "");
+  const ORDER = ALL.filter((n) => !hidden(n));
+  const BONES = bonesOf(form).filter(([a, b]) => keypoints[a] && keypoints[b] && !hidden(a) && !hidden(b));
   // AI 가 관절을 못 찾아 기본 뼈대를 놓았다 — 처음부터 모두 맞춰야 한다 (S-04 가 바로 이 화면으로 보낸다)
   const template = character.jointsFound === false && !character.corrected;
 
@@ -69,12 +83,42 @@ export default function S06Joints() {
   const ai = character.aiKeypoints;
   const same = (a: Keypoints, b: Keypoints, n: string) =>
     Math.abs(a[n].x - b[n].x) < 1e-6 && Math.abs(a[n].y - b[n].y) < 1e-6;
-  const atAi = !ai || ORDER.every((n) => same(keypoints, ai, n));
+  const atAi = !ai || ALL.every((n) => same(keypoints, ai, n));
   const resetToAi = () => {
     setAsking(false);
     if (!ai) return;
     setKeypoints({ ...ai });
-    setMoved(new Set(ORDER.filter((n) => !same(ai, character.keypoints, n))));
+    setMoved(new Set(ALL.filter((n) => !same(ai, character.keypoints, n))));
+  };
+
+  // 다리 더하기: 안 쓰는 다리 하나를 몸통 밖으로 꺼낸다. 이미 있는 다리들 사이의 가장 넓은 틈 쪽으로 (없으면 아래로)
+  const addLeg = () => {
+    const i = [...idleLegs].map(Number).sort((a, b) => a - b)[0];
+    const b = keypoints.body;
+    if (!i || !b) return;
+    const used = ORDER.filter((n) => n.endsWith("_tip")).map((n) => Math.atan2(keypoints[n].y - b.y, keypoints[n].x - b.x)).sort((x, y) => x - y);
+    let ang = Math.PI / 2;
+    if (used.length) {
+      let gap = -1;
+      used.forEach((a, k) => {
+        const next = k + 1 < used.length ? used[k + 1] : used[0] + 2 * Math.PI;
+        if (next - a > gap) { gap = next - a; ang = a + (next - a) / 2; }
+      });
+    }
+    const put = (r: number) => ({ x: Math.min(1, Math.max(0, b.x + r * Math.cos(ang))), y: Math.min(1, Math.max(0, b.y + r * Math.sin(ang))) });
+    const names = [`leg${i}_root`, `leg${i}_mid`, `leg${i}_tip`];
+    setKeypoints({ ...keypoints, [names[0]]: put(0.08), [names[1]]: put(0.17), [names[2]]: put(0.26) });
+    setMoved(new Set([...moved, ...names]));
+    setPicked(names[2]);
+  };
+  // 이 다리 빼기: 고른 점이 속한 다리의 세 점을 몸통에 겹친다 (없는 다리를 AI 가 만들었을 때)
+  const pickedLeg = form.id === "radial" && picked ? legOf(picked) : undefined;
+  const removeLeg = () => {
+    if (!pickedLeg || !keypoints.body) return;
+    const names = [`leg${pickedLeg}_root`, `leg${pickedLeg}_mid`, `leg${pickedLeg}_tip`];
+    setKeypoints({ ...keypoints, ...Object.fromEntries(names.map((n) => [n, { ...keypoints.body }])) });
+    setMoved(new Set([...moved, ...names]));
+    setPicked(null);
   };
 
   // AI 가 자신 없어 한 관절 (score < 0.4, 계약 2-3). 빨간 점으로 두고, 어른이 옮기면 확인한 것으로 센다
@@ -85,7 +129,7 @@ export default function S06Joints() {
 
   // 계약 2-4: 서버에 저장된 관절과 다른 게 없으면 저장하지 않는다. 다르면 15개 전부를 보낸다
   // 기본 뼈대는 옮기지 않았어도 한 번 저장한다 — 「확인했다」는 표시(corrected)가 남아 다시 이 화면으로 보내지 않는다
-  const dirty = template || ORDER.some((n) => !same(keypoints, character.keypoints, n));
+  const dirty = template || ALL.some((n) => !same(keypoints, character.keypoints, n));
   const save = async (): Promise<boolean> => {
     if (!dirty) return true;
     setSaving(true); setFailed(false);
@@ -177,6 +221,12 @@ export default function S06Joints() {
               </button>
             ))}
           </div>
+          {form.id === "radial" && !preview && (
+            <div className="aside-links">
+              {idleLegs.size > 0 && <button className="btn link" onClick={addLeg}>다리 더하기</button>}
+              {pickedLeg && <button className="btn link" onClick={removeLeg}>이 다리 빼기</button>}
+            </div>
+          )}
           <p className="joint-note">목록에서 고른 뒤 그림을 누르면 그 자리로 옮겨져요. 겹친 점도 이렇게 옮겨요.</p>
           {/* 05 S-06: right · left 는 그림 속 캐릭터 기준이다 (사람만 — 4족형은 앞 · 뒷다리로 부른다) */}
           {form.id === "biped"
