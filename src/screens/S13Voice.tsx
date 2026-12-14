@@ -29,6 +29,10 @@ export const CHILD_CONSENT_VERSION = "2026-11-09-child";
 const MODAL_SUFFIX = "-md";
 /** 자체 음성 서버가 GPT-SoVITS 로 읽을 때의 안내문 판 (2026-12-14) — 「어떤 기술로 만드나요」가 더해진다. 판 이름 20자 한도 안 */
 const GSV_SUFFIX = "-gs";
+/** 시연용 (2026-12-14 사용자 결정): 아이 목소리 동의 화면을 서버 답과 상관없이 GPT-SoVITS 안내로 보인다.
+ *  지금 운영 서버는 아이 목소리를 ElevenLabs 로 보내므로 화면 안내와 실제가 다르다. 시연 · 팀 시험에만 쓰고,
+ *  **정식으로 열기 전에 false 로 되돌린다** (false 면 서버가 알려 준 받는 곳 그대로 보인다) */
+const DEMO_CHILD_NOTICE_GSV = true;
 /** 받는 곳 — 서버 provider (GET /me/voice). elevenlabs: ElevenLabs, qwen: 자체 음성 서버가 도는 Modal */
 const RECIPIENT = {
   elevenlabs: { who: "ElevenLabs, Inc.", what: "음성 합성 업체", del: "ElevenLabs 의 목소리" },
@@ -146,7 +150,7 @@ export default function S13Voice({ kind = "guardian" }: { kind?: VoiceKind }) {
   const [provider, setProvider] = useState<"elevenlabs" | "qwen">("elevenlabs");
   const [engine, setEngine] = useState<"" | "gpt-sovits">("");
   useEffect(() => { getMyVoice(kind).then((v) => { setProvider(v.provider); setEngine(v.engine); }).catch(() => undefined); }, [kind]);
-  const gsv = provider === "qwen" && engine === "gpt-sovits";
+  const gsv = (provider === "qwen" && engine === "gpt-sovits") || (child && DEMO_CHILD_NOTICE_GSV);
   const to = gsv ? RECIPIENT.gsv : RECIPIENT[provider];
   // 받는 곳: 자체 서버(GPT-SoVITS)는 국내, 그 밖에는 미국 업체로 보내는 국외 이전
   const whereTitle = gsv ? "어디로 보내나요" : "어디로 보내나요 (국외 이전)";
