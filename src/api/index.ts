@@ -411,7 +411,11 @@ export interface GuardianVoice {
   consentedAt: string | null;
   /** 새로 등록하면 녹음을 보내는 곳 — elevenlabs (ElevenLabs, 미국) | qwen (Modal, 미국). 동의 문구가 따른다 */
   provider: "elevenlabs" | "qwen";
+  /** 자체 음성 서버(qwen)가 돌리는 모델 — "gpt-sovits" 면 동의 화면이 그 모델을 안내한다 (2026-12-14). 그 밖에는 "" */
+  engine: "" | "gpt-sovits";
 }
+const voiceEngine = (r: { provider?: string; engine?: string }): GuardianVoice["engine"] =>
+  r.provider === "qwen" && r.engine === "gpt-sovits" ? "gpt-sovits" : "";
 
 /** 동의 화면 세 칸 (S13Voice). 모두 true 여야 서버가 받는다.
  *  ownVoice 는 보호자 목소리면 「본인 목소리」, 아이 목소리면 「법정대리인으로서 아이 녹음에 동의」 */
@@ -425,11 +429,11 @@ const MOCK_VOICE: Record<VoiceKind, string> = { guardian: "storyblanks.mock.voic
 export async function getMyVoice(kind: VoiceKind = "guardian"): Promise<GuardianVoice> {
   if (useMock) {
     const at = localStorage.getItem(MOCK_VOICE[kind]);
-    return { registered: !!at, available: true, consentedAt: at, provider: "elevenlabs" };
+    return { registered: !!at, available: true, consentedAt: at, provider: "elevenlabs", engine: "" };
   }
-  const r = await call<{ registered: boolean; available: boolean; consented_at: string | null; provider?: string }>(
+  const r = await call<{ registered: boolean; available: boolean; consented_at: string | null; provider?: string; engine?: string }>(
     VOICE_PATH[kind], { headers: authHeader() });
-  return { registered: r.registered, available: r.available, consentedAt: r.consented_at, provider: r.provider === "qwen" ? "qwen" : "elevenlabs" };
+  return { registered: r.registered, available: r.available, consentedAt: r.consented_at, provider: r.provider === "qwen" ? "qwen" : "elevenlabs", engine: voiceEngine(r) };
 }
 
 /** refText: 녹음에서 읽은 글 그대로 (자체 음성 서버일 때만 보낸다 — 더 닮고, 녹음을 자르지 않는다) */
@@ -438,7 +442,7 @@ export async function registerMyVoice(wav: Blob, consent: VoiceConsent, kind: Vo
     await sleep(1200);
     const at = new Date().toISOString();
     localStorage.setItem(MOCK_VOICE[kind], at);
-    return { registered: true, available: true, consentedAt: at, provider: "elevenlabs" };
+    return { registered: true, available: true, consentedAt: at, provider: "elevenlabs", engine: "" };
   }
   const form = new FormData();
   form.append("audio", wav, "voice.wav");
@@ -447,9 +451,9 @@ export async function registerMyVoice(wav: Blob, consent: VoiceConsent, kind: Vo
   form.append(kind === "child" ? "guardian_consent" : "own_voice", String(consent.ownVoice));
   form.append("consent_version", consent.version);
   if (refText) form.append("ref_text", refText);
-  const r = await call<{ registered: boolean; available: boolean; consented_at: string | null; provider?: string }>(
+  const r = await call<{ registered: boolean; available: boolean; consented_at: string | null; provider?: string; engine?: string }>(
     VOICE_PATH[kind], { method: "POST", headers: authHeader(), body: form });
-  return { registered: r.registered, available: r.available, consentedAt: r.consented_at, provider: r.provider === "qwen" ? "qwen" : "elevenlabs" };
+  return { registered: r.registered, available: r.available, consentedAt: r.consented_at, provider: r.provider === "qwen" ? "qwen" : "elevenlabs", engine: voiceEngine(r) };
 }
 
 /** 등록한 목소리 들어 보기 (11/9) — 녹음은 저장하지 않아 원본은 없다. 서버가 그 목소리로 짧은 문장을 읽어 MP3 로 준다.

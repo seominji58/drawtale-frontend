@@ -18,6 +18,13 @@
 
 ---
 
+### 아이 목소리 동의 화면에 GPT-SoVITS 안내 (2026-12-14)
+
+**왜**: 아이 목소리를 자체 음성 서버의 GPT-SoVITS(서민지 님 `feat/tts-gpt-sovits` 가중치, 12/11 로컬 개발에 적용)로 읽는데 동의 화면은 어떤 기술인지 밝히지 않았다. 사용자 요청. open-decisions 0-20 「나중에 공개 모델로 교체」의 안내 쪽.
+**바꾼 것**: 백엔드 `GET /me/voice` · `/me/child-voice` 응답에 `engine`(`QWEN_TTS_ENGINE=gpt-sovits` 이고 녹음이 자체 서버로 갈 때만 `"gpt-sovits"`, 계약 2-12). 프론트 `S13Voice.tsx`: 그때만 동의 화면에 「어떤 기술로 만드나요」 조항(공개 모델 GPT-SoVITS, 이름에 GPT 가 있지만 ChatGPT(OpenAI)와 다른 모델이고 녹음을 OpenAI 로 보내지 않음, 읽을 때마다 녹음 앞부분을 본보기로 써서 그 부분을 음성 서버에 보관하고 지우면 함께 지움)을 보이고, 「녹음 파일은 저장하지 않는다」 문장을 그에 맞게 바꾼다. 안내문이 달라져 동의 판 이름 끝이 `-gs`. Qwen3-TTS 나 ElevenLabs 로 가는 서버에서는 화면이 전과 같다.
+**운영 연결 (같은 날)**: 사용자 결정으로 운영도 실제로 GPT-SoVITS 를 쓴다. 집 PC 의 음성 서버(9880)로 가는 SSH 통로를 집 PC 가 운영 VM 에 걸고(`Desktop	ts-gpt-sovits\gsv_tunnel.bat`, VM 은 도커 게이트웨이 172.18.0.1:9880 로 받음), VM `.env.prod` 에 `CHILD_VOICE_PROVIDER=qwen` · `QWEN_TTS_URL` · `QWEN_TTS_TOKEN` · `QWEN_TTS_ENGINE=gpt-sovits`(원본은 `.env.prod.before-gsv`). 받는 곳 문구도 맞췄다: GPT-SoVITS 일 때는 「저희가 직접 운영하는 음성 합성 서버 (국내), 다른 회사로 보내지 않습니다」와 국외 이전이 아닌 동의 문장. 보호자 목소리는 ElevenLabs 그대로다.
+**남은 것**: 집 PC 가 꺼지거나 통로가 끊기면 아이 목소리 등록 · 읽기가 안 된다(다른 기능은 그대로). `src/legal/privacy.md` 5번 표는 아직 Modal · ElevenLabs 로 적혀 있어 고쳐야 한다. 운영 화면에서 실제 녹음 · 등록까지는 해 보지 않았다(서버끼리 연결과 응답 값만 확인).
+
 ### 글이 「없다 · 안 보인다」고 한 물건이 장면에 그려지던 것 전수 검사 (2026-12-11)
 
 **왜**: 사용자가 운영에서 만든 우주 이야기에서 2쪽 「뒤를 보니 우주선이 안 보였어요」 뒤에도 우주선이 7쪽까지 서 있었다. 배경 그림의 로켓은 감췄지만(11/12 `hideBg`), 1쪽 글로 놓인 쪽 소품 우주선을 같은 배경 동안 이어 가는 규칙(`KEEP_THINGS`)이 없다는 말을 보지 않았다.
